@@ -1,6 +1,7 @@
 from flask import (Flask, redirect, render_template, request,
                    send_from_directory, url_for, jsonify, flash)
 import os
+from dotenv import load_dotenv
 import pyodbc
 import json
 from azure.storage.blob import BlobServiceClient, BlobClient, ContainerClient
@@ -9,13 +10,39 @@ import nltk
 from rembg import remove
 from PIL import Image
 from io import BytesIO
-nltk.download('punkt')
+
+load_dotenv()
+
+try:
+    nltk.download('punkt', quiet=True)
+except Exception as e:
+    print(f"Warning: could not download nltk data ({e}); label matching may be degraded.")
+
 from Outfit import Outfit
 from User import User
+
 app = Flask(__name__)
-app.secret_key = 'FindAThreadSecretKey'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-only-insecure-key')
 user = User()
 outfit = Outfit()
+
+# Required to run the app for real:
+#   FINDATHREAD_SQL_CONNECTION_STRING - Azure SQL / ODBC connection string
+#   AZURE_STORAGE_CONNECTION_STRING   - Azure Blob Storage connection string
+#   GOOGLE_APPLICATION_CREDENTIALS    - path to a Google Cloud service account JSON key
+# See .env.example. None of these are set here; nothing is hardcoded.
+SQL_CONNECTION_STRING = os.environ.get("FINDATHREAD_SQL_CONNECTION_STRING")
+AZURE_STORAGE_CONNECTION_STRING = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")
+
+
+def get_sql_connection():
+    if not SQL_CONNECTION_STRING:
+        raise RuntimeError(
+            "FINDATHREAD_SQL_CONNECTION_STRING is not set. "
+            "Copy .env.example to .env and fill in your Azure SQL connection string."
+        )
+    return pyodbc.connect(SQL_CONNECTION_STRING)
+
 
 @app.route('/')
 def index():
@@ -42,8 +69,7 @@ def signup():
     password = request.form['password']
 
     # Establish a connection to the database
-connection_string
-    cnxn = pyodbc.connect(connection_string)
+    cnxn = get_sql_connection()
 
     # Create a cursor object to execute SQL queries
     cursor = cnxn.cursor()
@@ -60,8 +86,7 @@ connection_string
 
 def get_existing_wardrobes():
     # Establish a connection to the database
-connection_string
-    conn = pyodbc.connect(connection_string)
+    conn = get_sql_connection()
 
     # Execute the query to retrieve existing wardrobe IDs and names
     cursor = conn.cursor()
@@ -86,8 +111,7 @@ def loginauth():
 
 
     # Establish a connection to the database
-connection_string
-    cnxn = pyodbc.connect(connection_string)
+    cnxn = get_sql_connection()
     cursor = cnxn.cursor()
 
     # Execute the validation query
@@ -169,7 +193,7 @@ def get_nearest_basic_color(hex_code):
             current_near_color = color
             current_nearest_value = color_diff
 
-    return current_near_color     
+    return current_near_color
 
 def get_color_name(rgb):
 
@@ -188,46 +212,46 @@ def get_color_name(rgb):
         return None
 
 def imageToDatabase(detected_words, labels, image_url, color_name, gender):
-    
+
     from nltk.tokenize import word_tokenize
-    
+
     #Categories for the clothing items
-    
+
     head_objects = ["hat", "cap", "beanie", "visor", "headband", "sun hat", "fedora"]
     top_objects = ["outerwear", "top", "shirt", "coat", "brassiere", "dress", "longcoat"]
     bottom_objects = ["shorts", "pants", " jeans", "trousers", "skirt"]
     shoes_objects = ["sneakers", "shoe", "boot", "sandals", "slippers"]
-    
-    
+
+
     head_labels = ["headwear", "hat", "cap", "beanie", "visor", "baseball cap", "sun hat", "fedora", "bucket hat", "beret",
                     "headband", "turban", "bandana", "cricket cap", "helmet"]
-    
-    top_labels = ["sleeve", "collar" , "t-shirt", "button", "pocket", "coat", "dress shirt", "neck", "blazer", "jacket", "formal Wear", "sweatshirt", "jersey", 
-                    "long-sleeved t-shirt", "hoodie", "overcoat", "active shirt", "one-piece garment", "sleeveless shirt", "day dress", "trench coat", 
-                    "lingerie top", "brassiere", "lingerie", "cocktail dress", "vest", "active tank", "tank", "tank top", "workwear", "duster", "gown", 
+
+    top_labels = ["sleeve", "collar" , "t-shirt", "button", "pocket", "coat", "dress shirt", "neck", "blazer", "jacket", "formal Wear", "sweatshirt", "jersey",
+                    "long-sleeved t-shirt", "hoodie", "overcoat", "active shirt", "one-piece garment", "sleeveless shirt", "day dress", "trench coat",
+                    "lingerie top", "brassiere", "lingerie", "cocktail dress", "vest", "active tank", "tank", "tank top", "workwear", "duster", "gown",
                     "chest", "shoulder"]
-    
-    bottom_labels = ["shorts", "active shorts", "active pants", "trunk", "waist", "jeans" , "torusers", "thigh", "knee", "pocket", "board short", 
+
+    bottom_labels = ["shorts", "active shorts", "active pants", "trunk", "waist", "jeans" , "torusers", "thigh", "knee", "pocket", "board short",
                         "yoga pants", "leggins", "sweatpants", "tights", "cargo pants", "one-piece garment", "day dress"]
-    
+
     shoes_labels = ["sneakers", "running shoes", "athletic shoes", "sports shoes", "tennis shoes", "trainers", "boots", "ankle boots", "knee-high boots", "combat boots",
                     "work boots", "hiking boots", "pumps", "high heels", "stiletto heels", "wedges", "platform heels", "sandals", "flip flops", "slippers",
                     "loafers", "ballet flats", "oxford shoes", "moccasins", "espadrilles", "slingback shoes", "mary jane shoes", "suede shoes", "leather shoes", "canvas shoes"]
 
-    
-    top_descriptive_labels = {"shirt" : "shirt", "sleeve" : "with sleeve", "collar" : "collared", "t-shirt" : "t-shirt ", "button" : "buttoned", "pocket" : "with pockets", 
-                            "coat" : "coat", "dress shirt" : "dress shirt", "blazer" : "blazer", "jacket" : "jacket", "sweatshirt" : "sweatshirt", "jersey" : "jersey", 
-                            "long-sleeved t-shirt" : "long sleeved shirt", "hoodie" : "hoodie", "overcoat" : "overcoat", "active shirt" : "active shirt", 
-                            "one-piece garment" : "one piece", "sleeveless shirt" : "sleeveless shirt", "day dress" : "dress", "trench coat" : "long coat", 
-                            "lingerie top" : "top", "brassiere" : "brassiere", "lingerie" : "lingerie", "cocktail dress" : "dress", "vest" : "vest", 
+
+    top_descriptive_labels = {"shirt" : "shirt", "sleeve" : "with sleeve", "collar" : "collared", "t-shirt" : "t-shirt ", "button" : "buttoned", "pocket" : "with pockets",
+                            "coat" : "coat", "dress shirt" : "dress shirt", "blazer" : "blazer", "jacket" : "jacket", "sweatshirt" : "sweatshirt", "jersey" : "jersey",
+                            "long-sleeved t-shirt" : "long sleeved shirt", "hoodie" : "hoodie", "overcoat" : "overcoat", "active shirt" : "active shirt",
+                            "one-piece garment" : "one piece", "sleeveless shirt" : "sleeveless shirt", "day dress" : "dress", "trench coat" : "long coat",
+                            "lingerie top" : "top", "brassiere" : "brassiere", "lingerie" : "lingerie", "cocktail dress" : "dress", "vest" : "vest",
                             "active tank" : "tank", "tank" : "tank", "tank top" : "tank top", "duster" : "loose fitting" , "gown" : "gown"}
-    
+
     bottom_descriptive_labels = {"shorts" : "shorts", "active shorts" : "active shorts", "active pants" : "pants", "trunk" : "trunks", "jeans" : "jeans",
-                                 "trousers" : " trousers", "pocket" : "with pockets", "board short" : "board shorts", "yoga pants" : "yoga pants", "leggins" : "leggins", 
+                                 "trousers" : " trousers", "pocket" : "with pockets", "board short" : "board shorts", "yoga pants" : "yoga pants", "leggins" : "leggins",
                                  "sweatpants" : "sweatpants", "tights" : "tights", "cargo pants" : "cargo pants", "one-piece garment" : "one piece"}
-    
+
     shoe_descriptive_labels = {"sandal" : "sandals", "high heels" : "high heels", "dress shoe" : "dress shoe", "slipper" : "slippers", "sneakers" : "sneakers", "sportswear" : "sportswear"}
-    
+
     def calculate_category(given_labels, potential_labels):
         given_tokens = set(word_tokenize(' '.join(given_labels)))
         potential_tokens = set(word_tokenize(' '.join(potential_labels)))
@@ -240,10 +264,10 @@ def imageToDatabase(detected_words, labels, image_url, color_name, gender):
         for label in given_labels:
             if label in descriptive_labels:
                 matched_labels.append(descriptive_labels[label])
-            
+
         return ', '.join(matched_labels).capitalize()
-        
-        
+
+
     given_objects = [word.lower() for word in detected_words]
     given_labels = [label.description.lower() for label in labels]
 
@@ -277,64 +301,63 @@ def imageToDatabase(detected_words, labels, image_url, color_name, gender):
 
     best_match = max(scores, key=scores.get)
     print(f"Best Match: {best_match}")
-        
+
     if(best_match == 'Head'):
         category = 2
-        
+
         if(scores["Head"] == 1.0): #get the name of the object for the descriptiom
             obj_name_set = set(given_objects).intersection(head_objects)
             obj_name = ", ".join(obj_name_set)
         else:
             obj_name = "headwear"
-        
+
         description = f"{color_name} {gender}'s {obj_name}"
         print(f"Image Description: {description}")
-        
+
     elif(best_match == 'Top'):
         category = 0 #get the category for categoryID
-        
+
         if(scores["Top"] == 1.0): #get the name of the object for the descriptiom
             obj_name_set = set(given_objects).intersection(top_objects)
             obj_name = ", ".join(obj_name_set)
         else:
             obj_name = best_match
-        
+
         description_by_labels = get_description(given_labels, top_descriptive_labels)
         description = f"{color_name} {gender}'s {obj_name} {description_by_labels}"
         print(f"Image Description: {description}")
-        
+
     elif(best_match == 'Bottom'):
         category = 1
-        
+
         if(scores["Bottom"] == 1.0): #get the name of the object for the descriptiom
             obj_name_set = set(given_objects).intersection(bottom_objects)
             obj_name = ", ".join(obj_name_set)
         else:
             obj_name = best_match
-            
+
         description_by_labels = get_description(given_labels, bottom_descriptive_labels)
         description = f"{color_name} {gender}'s {obj_name} {description_by_labels}"
         print(f"Image Description: {description}")
-        
+
     else:
         category = 3
-        
+
         if(scores["Shoe"] == 1):
             obj_name_set = set(given_objects).intersection(shoes_objects)
             obj_name = ", ".join(obj_name_set)
         else:
             obj_name = best_match
-            
+
         description_by_labels = get_description(given_labels, shoe_descriptive_labels)
         description = f"{color_name} {gender}'s {obj_name} {description_by_labels}"
         print(f"Image Description: {description}")
-        
+
     print("Category totals")
     for categories, score in scores.items():
         print(f"{categories}: {score}")
-    
-connection_string
-    cnxn = pyodbc.connect(connection_string)
+
+    cnxn = get_sql_connection()
 
     # Create a cursor object to execute SQL queries
     cursor = cnxn.cursor()
@@ -348,21 +371,20 @@ connection_string
     # Close the cursor and connection
     cursor.close()
     cnxn.close()
-    
+
 
 def imageProcess(image_url, gender):
     from google.cloud import vision
     print("Image processing started.")
 
     try:
-        # Set the environment variable for service account credentials
-        os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = 'findathread-c2b11579a81c.json'
-
-        # Authenticate the client
+        # The Google Cloud client library reads credentials from the standard
+        # GOOGLE_APPLICATION_CREDENTIALS environment variable; set it in your
+        # shell/.env rather than in code.
         client = vision.ImageAnnotatorClient()
 
         # Perform the desired Vision API tasks using the client
-        
+
         image = vision.Image()
         image.source.image_uri = image_url
 
@@ -370,10 +392,10 @@ def imageProcess(image_url, gender):
         response = client.object_localization(image=image)
         objects = response.localized_object_annotations
         detected_word =[obj.name.lower() for obj in objects]
-        
+
         for word in detected_word:
             print(f"Object: {word}")
-        
+
         # Perform label detection
         response = client.label_detection(image=image, max_results=50)
         labels = response.label_annotations
@@ -386,17 +408,17 @@ def imageProcess(image_url, gender):
         # Extract dominant colors
         response = client.image_properties(image=image)
         dominant_colors = response.image_properties_annotation.dominant_colors.colors
-        
+
         # Print the dominant colors for testing
         print("Dominant Colors:")
         color = dominant_colors[0].color
         color_rgb = (color.red, color.green, color.blue)
-        
+
         color_name = get_color_name(color_rgb)
-        
+
         imageToDatabase(detected_word, labels, image_url, color_name, gender)
 
-        
+
         # Return any extracted information or perform further processing
     except Exception as e:
         # Print any errors that occur during authentication or API calls
@@ -413,9 +435,13 @@ def upload():
     #ouputFile = remove(inputFile)
     gender = request.form['gender']
     print("GENDER SELCETED: " + gender.capitalize())
-    if file:    
-        connection_string = "DefaultEndpointsProtocol=https;AccountName=findathreadcontainer;AccountKey=lM/MQ4LQ8XVjlZoz8l122v2bNgIwo3k/Yc6v/WXmwdhZpD6aXDbAqX9h3L8v2IPFTFoC07y120fJ+AStqArU7A==;EndpointSuffix=core.windows.net"
-        blob_service_client = BlobServiceClient.from_connection_string(connection_string)
+    if file:
+        if not AZURE_STORAGE_CONNECTION_STRING:
+            raise RuntimeError(
+                "AZURE_STORAGE_CONNECTION_STRING is not set. "
+                "Copy .env.example to .env and fill in your Azure Storage connection string."
+            )
+        blob_service_client = BlobServiceClient.from_connection_string(AZURE_STORAGE_CONNECTION_STRING)
 
         container_name = "imagestorage"
         container_client = blob_service_client.get_container_client(container_name)
@@ -427,7 +453,7 @@ def upload():
         # Check if the image already exists
         if blob_client.exists():
             # Upload the image
-            
+
             image_url = blob_client.url
 
             # Perform image processing on the uploaded image
@@ -445,25 +471,24 @@ def upload():
         return render_template('AddToWardrobe.html')
     else:
         return 'No file selected'
-    
+
 @app.route('/newWardrobe', methods=['POST'])
 def newWardrobe():
     wardrobe_name = request.form.get('wardrobe-name')
      # Establish a connection to the database
-connection_string
-    cnxn = pyodbc.connect(connection_string)
+    cnxn = get_sql_connection()
 
     # # Create a cursor object to execute SQL queries
     cursor = cnxn.cursor()
 
     insert_query = "INSERT INTO [dbo].[Wardrobe] (ClothingID,wardrobeName,Stock) VALUES (?,?,?)"
     cursor.execute(insert_query, (None,wardrobe_name,None))
-    
+
 
     query = "SELECT WardrobeID AS count FROM [dbo].[Wardrobe] WHERE [WardrobeName] = ?"
     cursor.execute(query, wardrobe_name)
     user.current_wardrobe =  cursor.fetchone()[0]
-    
+
     insert_query = "INSERT INTO [dbo].[UserWardrobe] (UserID,WardrobeID) VALUES (?,?)"
     cursor.execute(insert_query, (user.current_user,user.current_wardrobe))
     cnxn.commit()
@@ -480,8 +505,7 @@ def selectWardrobe():
     if wardrobe_id is not None:
         try:
             # Establish a connection to the database
-        connection_string
-            cnxn = pyodbc.connect(connection_string)
+            cnxn = get_sql_connection()
 
             # Create a cursor object to execute SQL queries
             cursor = cnxn.cursor()
@@ -498,32 +522,31 @@ def selectWardrobe():
                 cnxn.close()
                 existing_outfits = get_existing_outfits()
                 return render_template('StartScreen.html',user=user, existing_outfits=existing_outfits)
-            
+
             # Handle the case where no records were found
             return 'No wardrobe found with the specified name'
-        
+
         except Exception as e:
             # Handle any errors that occurred during database access
             return f'Error accessing the database: {str(e)}'
-    
+
     # Handle the case where the wardrobe_name is None
     return 'Failed to select wardrobe'
 
 @app.route('/deleteWardrobe', methods=['POST'])
 def deleteWardrobe():
     wardrobe_id = request.form.get('delete-wardrobe')
-    
+
     if wardrobe_id is not None:
         try:
             # Establish a connection to the database
-        connection_string
-            cnxn = pyodbc.connect(connection_string)
+            cnxn = get_sql_connection()
 
             # Create a cursor object to execute SQL queries
             cursor = cnxn.cursor()
 
             delete_query = "DELETE FROM [dbo].[UserWardrobe] WHERE [WardrobeID] = ?"
-            cursor.execute(delete_query, wardrobe_id)    
+            cursor.execute(delete_query, wardrobe_id)
 
             # Perform the delete operation using the wardrobe_id
             delete_query = "DELETE FROM [dbo].[Wardrobe] WHERE [WardrobeID] = ?"
@@ -535,11 +558,11 @@ def deleteWardrobe():
             cnxn.close()
 
             return render_template('index.html')
-        
+
         except Exception as e:
             # Handle any errors that occurred during database access
             return f'Error accessing the database: {str(e)}'
-    
+
     # Handle the case where the wardrobe_id is None
     return 'Failed to delete wardrobe'
 
@@ -551,8 +574,7 @@ def delete_image():
         # Perform validation if needed (e.g., check if the imageURL is not empty)
 
         # Establish a connection to the database
-    connection_string
-        cnxn = pyodbc.connect(connection_string)
+        cnxn = get_sql_connection()
 
         # Create a cursor object to execute SQL queries
         cursor = cnxn.cursor()
@@ -576,10 +598,9 @@ def delete_image():
 @app.route('/head', methods=['GET', 'POST'])
 def head():
     try:
-    connection_string
-        cnxn = pyodbc.connect(connection_string)
+        cnxn = get_sql_connection()
 
-        cursor = cnxn.cursor()        
+        cursor = cnxn.cursor()
         category_id = 2
 
         cursor.execute(f"SELECT ImageURL, Gender, Color, Description, WardrobeID FROM Clothing WHERE CategoryId = {category_id} AND WardrobeID = {user.current_wardrobe}")
@@ -587,7 +608,7 @@ def head():
 
         # Extract the image URLs from the query results
         items_data = []
-        
+
         for row in rows:
             item_data = {
                 'imageURL': row.ImageURL,
@@ -596,7 +617,7 @@ def head():
                 'description': row.Description
             }
             items_data.append(item_data)
-        
+
         # Close the cursor and connection
         cursor.close()
         return render_template('head.html', items_data=items_data,outfit=outfit)
@@ -610,10 +631,9 @@ def head():
 @app.route('/tops', methods=['GET', 'POST'])
 def tops():
     try:
-    connection_string
-        cnxn = pyodbc.connect(connection_string)
+        cnxn = get_sql_connection()
 
-        cursor = cnxn.cursor()        
+        cursor = cnxn.cursor()
         category_id = 0
 
         cursor.execute(f"SELECT ImageURL, Gender, Color, Description, WardrobeID FROM Clothing WHERE CategoryId = {category_id} AND WardrobeID = {user.current_wardrobe}")
@@ -621,7 +641,7 @@ def tops():
 
         # Extract the image URLs from the query results
         items_data = []
-        
+
         for row in rows:
             item_data = {
                 'imageURL': row.ImageURL,
@@ -630,7 +650,7 @@ def tops():
                 'description': row.Description
             }
             items_data.append(item_data)
-        
+
         # Close the cursor and connection
         cursor.close()
         return render_template('Tops.html', items_data=items_data,outfit=outfit)
@@ -644,10 +664,9 @@ def tops():
 @app.route('/bottoms', methods=['GET', 'POST'])
 def bottoms():
     try:
-    connection_string
-        cnxn = pyodbc.connect(connection_string)
+        cnxn = get_sql_connection()
 
-        cursor = cnxn.cursor()        
+        cursor = cnxn.cursor()
         category_id = 1
 
         cursor.execute(f"SELECT ImageURL, Gender, Color, Description, WardrobeID FROM Clothing WHERE CategoryId = {category_id} AND WardrobeID = {user.current_wardrobe}")
@@ -655,7 +674,7 @@ def bottoms():
 
         # Extract the image URLs from the query results
         items_data = []
-        
+
         for row in rows:
             item_data = {
                 'imageURL': row.ImageURL,
@@ -664,7 +683,7 @@ def bottoms():
                 'description': row.Description
             }
             items_data.append(item_data)
-        
+
         # Close the cursor and connection
         cursor.close()
         return render_template('bottoms.html', items_data=items_data,outfit=outfit)
@@ -672,16 +691,15 @@ def bottoms():
         # Handle exceptions appropriately, e.g., log the error and return an error page
         print(f"Error: {e}")
         return render_template('error.html')
-    
+
 # Adjust the other methods similarly with the correct column name for 'Category'
 # For example, if the column name is 'CategoryId' for 'tops':
 @app.route('/shoes', methods=['GET', 'POST'])
 def shoes():
     try:
-    connection_string
-        cnxn = pyodbc.connect(connection_string)
+        cnxn = get_sql_connection()
 
-        cursor = cnxn.cursor()        
+        cursor = cnxn.cursor()
         category_id = 3
 
         cursor.execute(f"SELECT ImageURL, Gender, Color, Description, WardrobeID FROM Clothing WHERE CategoryId = {category_id} AND WardrobeID = {user.current_wardrobe}")
@@ -689,7 +707,7 @@ def shoes():
 
         # Extract the image URLs from the query results
         items_data = []
-        
+
         for row in rows:
             item_data = {
                 'imageURL': row.ImageURL,
@@ -698,7 +716,7 @@ def shoes():
                 'description': row.Description
             }
             items_data.append(item_data)
-        
+
         # Close the cursor and connection
         cursor.close()
         return render_template('shoes.html', items_data=items_data, outfit=outfit)
@@ -749,8 +767,7 @@ def saveOutfit():
     outfit_name = request.form.get('outfit-name')
 
      # Establish a connection to the database
-connection_string
-    cnxn = pyodbc.connect(connection_string)
+    cnxn = get_sql_connection()
 
     # # Create a cursor object to execute SQL queries
     cursor = cnxn.cursor()
@@ -767,8 +784,7 @@ connection_string
 
 def get_existing_outfits():
     # Establish a connection to the database
-connection_string
-    conn = pyodbc.connect(connection_string)
+    conn = get_sql_connection()
 
     # Execute the query to retrieve existing wardrobe IDs and names
     cursor = conn.cursor()
@@ -792,8 +808,7 @@ def loadOutfit():
     if outfit_id is not None:
         try:
             # Establish a connection to the database
-        connection_string
-            cnxn = pyodbc.connect(connection_string)
+            cnxn = get_sql_connection()
 
             # Create a cursor object to execute SQL queries
             cursor = cnxn.cursor()
@@ -813,26 +828,25 @@ def loadOutfit():
                 cursor.close()
                 cnxn.close()
                 return render_template('CreateAnOutfit.html',outfit = outfit)
-            
+
             # Handle the case where no records were found
             return 'No Outfits found with the specified name'
-        
+
         except Exception as e:
             # Handle any errors that occurred during database access
             return f'Error accessing the database: {str(e)}'
-    
+
     # Handle the case where the wardrobe_name is None
     return 'Failed to select outfit'
 
 @app.route('/deleteOutfit', methods=['POST'])
 def deleteOutfit():
     outfit_id = request.form.get('delete-outfit')
-    
+
     if outfit_id is not None:
         try:
             # Establish a connection to the database
-        connection_string
-            cnxn = pyodbc.connect(connection_string)
+            cnxn = get_sql_connection()
 
             # Create a cursor object to execute SQL queries
             cursor = cnxn.cursor()
@@ -847,10 +861,13 @@ def deleteOutfit():
             cnxn.close()
             existing_wardrobes = get_existing_wardrobes()
             return render_template('AddToWardrobe.html', existing_wardrobes=existing_wardrobes)
-        
+
         except Exception as e:
             # Handle any errors that occurred during database access
             return f'Error accessing the database: {str(e)}'
-    
+
     # Handle the case where the wardrobe_id is None
     return 'Failed to delete outfit'
+
+if __name__ == '__main__':
+    app.run(debug=True)

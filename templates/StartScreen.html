@@ -18,7 +18,7 @@
       <div class="form" id="uploadForm">
         <input name="file" type="file" id="fileInput" onchange="getFileName()" onclick="hideGenderForm()">
         <div>
-          <img src="https://findathreadcontainer.blob.core.windows.net/imagestorage/upload.png" alt="upload" width="20%" class="mx-2">
+          <img src="{{ url_for('static', filename='upload.png') }}" alt="upload" width="20%" class="mx-2">
           Drag or Click
         </div>
         <span id="fileName" class="text-primary"></span>

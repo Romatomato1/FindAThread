@@ -11,6 +11,7 @@ colorama==0.4.6
 coloredlogs==15.0.1
 cryptography==41.0.1
 Flask==2.3.2
+python-dotenv==1.0.0
 flatbuffers==23.5.26
 google-api-core==2.11.1
 google-auth==2.21.0

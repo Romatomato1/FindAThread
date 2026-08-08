@@ -1,9 +1,11 @@
 class Outfit:
     def __init__(self):
-        self._user_head = "https://findathreadcontainer.blob.core.windows.net/imagestorage/head.png"
-        self._user_top = "https://findathreadcontainer.blob.core.windows.net/imagestorage/Top.png"
-        self._user_bottom = "https://findathreadcontainer.blob.core.windows.net/imagestorage/Bottom.png"
-        self._user_shoes = "https://findathreadcontainer.blob.core.windows.net/imagestorage/shoes (3).png"
+        # Placeholder images served locally from /static; replaced with the
+        # user's uploaded item URLs (Azure Blob Storage) once they pick one.
+        self._user_head = "/static/head.jpg"
+        self._user_top = "/static/Top.jpg"
+        self._user_bottom = "/static/Bottom.jpg"
+        self._user_shoes = "/static/shoes.jpg"
 
     @property
     def user_head(self):

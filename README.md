@@ -1,7 +1,87 @@
-Project title: Virtual Outfit Planner (FindAThread)
+# FindAThread — Virtual Outfit Planner
 
-The main aim of this capstone project was to design and develop an outfit design software where a user can create and manage the clothes in their possession using their wardrobes. The project was divided into three distinct functionalities: user accounts, image processing and serialization, and outfit creation. Culminating in a streamlined system where a user can create an outfit from the images they uploaded.
-The way we approached creating this application was through some user-based research to see what prospective users would want from this application. After this, we did our own research to find the best possible ways to make this app convenient and easy to use for the problem we are solving. We found that using a three-tier architecture was the best way to implement a cloud-based web application with database functionality.
-The problem we sought to solve was the looming stress of planning an outfit every morning, to which the solution through our research came about making an outfit planner with a virtual wardrobe. We found that Google’s Vision API could be used to process images of clothing items uploaded by the users. The result of the image processing gives us some valuable information which we then use to categorize the clothing for easier selection. 
-We used a Flask app to run our web page locally. Our webpage was built using HTML, CSS, and JavaScript. And the server side of the code, all in Python, implementing object-oriented principles, was then used to have connections from the database to the front end. The database schemas were written in MySQL utilizing Azure SQL Databases.
-The key to this project was maintaining open lines of communication as well as version control through our GitHub. Despite challenges we maintained persistence to having at a minimum 3 meetings per week to share the state of our respective sections.
+A capstone project (CSS 497, University of Washington) that solves outfit-decision fatigue:
+upload photos of your clothes, let Google's Vision API automatically categorize and describe
+them, then mix and match pieces from your virtual wardrobe to build and save outfits.
+
+Built by **Roman Gofman** and **Sanket Karna**.
+
+## Screenshots
+
+| Login | Signup |
+|---|---|
+| ![Login screen](screenshots/login.png) | ![Signup screen](screenshots/signup.png) |
+
+| Wardrobe management | Items auto-categorized from uploaded photos |
+|---|---|
+| ![Wardrobe management](screenshots/wardrobe-management.png) | ![Tops category, populated from uploaded images](screenshots/tops-category.png) |
+
+**Outfit builder** — pick a head, top, bottom, and shoes from your wardrobe to assemble and save an outfit:
+
+![Outfit builder with silhouette](screenshots/outfit-builder.png)
+
+*(Screenshots are from the working app; see [Running it locally](#running-it-locally) for why a live demo isn't hosted.)*
+
+## How it works
+
+1. **Upload** a photo of a clothing item and pick a gender tag.
+2. The image is stored in **Azure Blob Storage**, then sent to **Google Cloud Vision** for object
+   and label detection plus dominant-color extraction.
+3. Detected objects/labels are scored against curated keyword sets (head/top/bottom/shoe) using a
+   **Jaccard similarity** match, and the dominant color is mapped to a human-readable name via
+   [the Color API](https://www.thecolorapi.com/) plus a nearest-neighbor lookup against a fixed
+   palette.
+4. The resulting category, color, and generated description are stored in **Azure SQL** alongside
+   the item's image URL, scoped to the user's current wardrobe.
+5. In the outfit builder, items pulled from your wardrobe (grouped by category) can be selected
+   for a head/top/bottom/shoes slot and saved as a named outfit.
+
+## Architecture
+
+Three-tier: a Flask + HTML/CSS/JS presentation layer, a Python application layer implementing the
+categorization logic above, and an Azure SQL data layer (images live in Blob Storage; the DB
+stores metadata and URLs).
+
+![Three-tier architecture](screenshots/architecture-diagram.png)
+
+![Database entity relationship diagram](screenshots/database-erd.png)
+
+Every user's wardrobes, clothing items, and outfits are scoped by `UserID`/`WardrobeID` foreign
+keys so each user only ever sees their own data.
+
+## Tech stack
+
+Python, Flask, Jinja2 · HTML/CSS/JavaScript, Bootstrap · Azure SQL Database · Azure Blob Storage ·
+Google Cloud Vision API · pyodbc · NLTK (Jaccard similarity tokenization)
+
+## Running it locally
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # fill in your own Azure SQL / Blob / Google Vision credentials
+python app.py
+```
+
+**Heads up:** the Azure SQL database, Azure Blob Storage container, and Google Cloud Vision
+project this was originally built against were course resources and are no longer active. The
+app will run, but any route that touches the database or blob storage (signup, login, upload,
+wardrobe/outfit management) needs its own Azure SQL database (schema in the ERD above), Azure
+Storage account, and Google Cloud Vision service account configured in `.env` to actually work
+end-to-end. The screenshots above are from when those resources were live.
+
+## Project report
+
+The full capstone report — requirements, design rationale, testing results, and lessons learned —
+is in [`Final Report 497.docx`](Final%20Report%20497.docx). A one-page summary is in
+[`Poster.png`](Poster.png).
+
+## Team & acknowledgments
+
+Advisor: Professor A. Retik · Sponsors: Krishna Langille, Pavan Sai Ram Korumilli · Testers: Jacob
+Tea Lee, Kobe Kamin
+
+## Possible next steps
+
+- AI-powered outfit recommendations instead of fully manual selection
+- A native mobile app (currently works in a mobile browser only)
+- A fit predictor to visualize an outfit on the user rather than just on a silhouette
