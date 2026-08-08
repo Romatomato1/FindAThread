@@ -72,7 +72,7 @@
 <body>
     <main>
         <div class="container px-4 py-3 my-2 text-center">
-            <img src="{{ "https://findathreadcontainer.blob.core.windows.net/imagestorage/FindAThreadLogo.png" }}" alt="FindAThread Logo" width="192" height="192">
+            <img src="{{ url_for('static', filename='FindAThreadLogo.ico') }}" alt="FindAThread Logo" width="192" height="192">
             <h1 class="display-6 fw-bold text-primary">FindAThread Login</h1>
         </div>
         <form method="post" action="{{ url_for('loginauth') }}"> <!-- Modified the 'action' attribute -->
