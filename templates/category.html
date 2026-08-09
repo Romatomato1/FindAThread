@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}FindAThread — {{ title }}{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('static', filename='js/wadrobe-types.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  {% include "_header.html" %}
+  <div class="app-main">
+    <h1 style="color: #fff; text-align: center;">{{ title }}</h1>
+
+    <form method="POST" action="{{ form_action }}" onsubmit="return validateForm()">
+      {% if items_data %}
+      <div class="item-grid">
+        {% for item_data in items_data %}
+        <label class="item-tile">
+          <img src="{{ item_data.imageURL }}" onclick="handleImageClick(this)">
+          <input type="radio" name="{{ radio_name }}" value="{{ item_data.imageURL }}" style="display: none;">
+          <div class="item-details-display">
+            <p>Gender: {{ item_data.gender }}</p>
+            <p>Color: {{ item_data.color }}</p>
+            <p>Description: {{ item_data.description }}</p>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state" style="color: #fff;">No items in this category yet — upload some clothing photos first.</p>
+      {% endif %}
+
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Select Image</button>
+        <button type="button" class="btn btn-danger" onclick="deleteSelectedImage()">Delete Image</button>
+      </div>
+    </form>
+
+    <div class="btn-row">
+      <form method="post" action="{{ url_for('createOutfit') }}">
+        <button type="submit" class="btn btn-outline">← Back to Outfit Creation</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -12,15 +12,20 @@ Built by **Roman Gofman** and **Sanket Karna**.
 |---|---|
 | ![Login screen](screenshots/login.png) | ![Signup screen](screenshots/signup.png) |
 
-| Wardrobe management | Items auto-categorized from uploaded photos |
+| Upload & manage outfits | Manage wardrobes |
 |---|---|
-| ![Wardrobe management](screenshots/wardrobe-management.png) | ![Tops category, populated from uploaded images](screenshots/tops-category.png) |
+| ![Upload a clothing item and manage outfits](screenshots/upload.png) | ![Wardrobe management](screenshots/wardrobe-management.png) |
+
+**Wardrobe category grid** — items auto-categorized from uploaded photos, with hover details:
+
+![Tops category, populated from uploaded images](screenshots/tops-category.png)
 
 **Outfit builder** — pick a head, top, bottom, and shoes from your wardrobe to assemble and save an outfit:
 
-![Outfit builder with silhouette](screenshots/outfit-builder.png)
+![Outfit builder with four selectable slots](screenshots/outfit-builder.png)
 
-*(Screenshots are from the working app; see [Running it locally](#running-it-locally) for why a live demo isn't hosted.)*
+*(Rendered from the actual templates with mock data, since the original Azure/Google Cloud
+resources are no longer active — see [Running it locally](#running-it-locally).)*
 
 ## How it works
 
@@ -51,8 +56,9 @@ keys so each user only ever sees their own data.
 
 ## Tech stack
 
-Python, Flask, Jinja2 · HTML/CSS/JavaScript, Bootstrap · Azure SQL Database · Azure Blob Storage ·
-Google Cloud Vision API · pyodbc · NLTK (Jaccard similarity tokenization)
+Python, Flask, Jinja2 · plain HTML/CSS/JavaScript (a small shared design system in
+`static/css/app.css`, no framework) · Azure SQL Database · Azure Blob Storage · Google Cloud
+Vision API · pyodbc · NLTK (Jaccard similarity tokenization)
 
 ## Running it locally
 
@@ -67,7 +73,7 @@ project this was originally built against were course resources and are no longe
 app will run, but any route that touches the database or blob storage (signup, login, upload,
 wardrobe/outfit management) needs its own Azure SQL database (schema in the ERD above), Azure
 Storage account, and Google Cloud Vision service account configured in `.env` to actually work
-end-to-end. The screenshots above are from when those resources were live.
+end-to-end.
 
 ## Project report
 

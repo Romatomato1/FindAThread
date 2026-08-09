@@ -5,12 +5,12 @@ function getFileName() {
 
 function showGenderForm() {
   var genderForm = document.getElementById('genderForm');
-  genderForm.style.display = 'block';
+  genderForm.classList.add('open');
 }
 
 function hideGenderForm() {
   var genderForm = document.getElementById('genderForm');
-  genderForm.style.display = 'none';
+  genderForm.classList.remove('open');
 }
 
 function getSelectedGender() {
