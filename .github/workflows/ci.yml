@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python files parse (no dependencies needed)
+        run: python -m py_compile app.py Outfit.py User.py
+      - name: Check every render_template() target exists in templates/
+        run: python scripts/check_template_refs.py
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Import the app (catches missing modules, broken imports)
+        run: python -c "import app; print(len(app.app.url_map._rules), 'routes registered')"
+      - name: Run tests
+        run: pytest tests/ -v

@@ -1,5 +1,7 @@
 # FindAThread — Virtual Outfit Planner
 
+[![CI](https://github.com/Romatomato1/FindAThread/actions/workflows/ci.yml/badge.svg)](https://github.com/Romatomato1/FindAThread/actions/workflows/ci.yml)
+
 A capstone project (CSS 497, University of Washington) that solves outfit-decision fatigue:
 upload photos of your clothes, let Google's Vision API automatically categorize and describe
 them, then mix and match pieces from your virtual wardrobe to build and save outfits.
@@ -74,6 +76,19 @@ app will run, but any route that touches the database or blob storage (signup, l
 wardrobe/outfit management) needs its own Azure SQL database (schema in the ERD above), Azure
 Storage account, and Google Cloud Vision service account configured in `.env` to actually work
 end-to-end.
+
+## Tests
+
+The categorization logic (color matching, Jaccard label scoring) and route rendering are unit
+tested without needing a database or cloud credentials:
+
+```bash
+pip install -r requirements-dev.txt
+pytest tests/
+```
+
+CI (`.github/workflows/ci.yml`) runs on every push: a syntax/import check, a static check that
+every `render_template()` call points at a template that actually exists, and the test suite.
 
 ## Project report
 
