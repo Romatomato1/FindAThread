@@ -3,18 +3,18 @@ from flask import (Flask, redirect, render_template, request,
 import os
 from dotenv import load_dotenv
 import pyodbc
-import json
 from azure.storage.blob import BlobServiceClient, BlobClient, ContainerClient
 import requests
 import nltk
-from rembg import remove
-from PIL import Image
-from io import BytesIO
 
 load_dotenv()
 
 try:
+    # NLTK 3.9+ split the tokenizer data package; 'punkt_tab' is what
+    # word_tokenize actually looks up now. Downloading both keeps this
+    # working across older and newer NLTK versions.
     nltk.download('punkt', quiet=True)
+    nltk.download('punkt_tab', quiet=True)
 except Exception as e:
     print(f"Warning: could not download nltk data ({e}); label matching may be degraded.")
 
@@ -211,7 +211,17 @@ def get_color_name(rgb):
     else:
         return None
 
-def imageToDatabase(detected_words, labels, image_url, color_name, gender):
+def categorize_clothing(detected_words, labels, color_name, gender):
+    """Scores detected objects/labels against curated keyword sets to pick a
+    clothing category (Head/Top/Bottom/Shoe) and build a description.
+
+    Pure function (no I/O) so it can be unit tested without a database or
+    the Vision API — see tests/test_categorize_clothing.py.
+
+    Returns:
+        (category: int, description: str) where category is
+        0=Top, 1=Bottom, 2=Head, 3=Shoe.
+    """
 
     from nltk.tokenize import word_tokenize
 
@@ -357,6 +367,12 @@ def imageToDatabase(detected_words, labels, image_url, color_name, gender):
     for categories, score in scores.items():
         print(f"{categories}: {score}")
 
+    return category, description
+
+
+def imageToDatabase(detected_words, labels, image_url, color_name, gender):
+    category, description = categorize_clothing(detected_words, labels, color_name, gender)
+
     cnxn = get_sql_connection()
 
     # Create a cursor object to execute SQL queries
@@ -431,8 +447,6 @@ def imageProcess(image_url, gender):
 def upload():
 
     file = request.files['file']
-    #inputFile = Image.open(file)
-    #ouputFile = remove(inputFile)
     gender = request.form['gender']
     print("GENDER SELCETED: " + gender.capitalize())
     if file:
