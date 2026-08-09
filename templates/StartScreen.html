@@ -1,113 +1,106 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Two Halves View</title>
-  <link rel="stylesheet" href="static/bootstrap/css/upload-image.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-  <link rel="shortcut icon" href="{{ url_for('static', filename='FindAThreadLogo.ico') }}">
-  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-  <script src="static/bootstrap/js/upload-image.js"></script>
-  <script>
-    var baseUrl = "{{ request.host_url }}";
-  </script>
-</head>
-<body>
-  <div class="container">
-    <div class="left-half">
-      <div class="header">Upload Image</div>
-      <div class="form" id="uploadForm">
-        <input name="file" type="file" id="fileInput" onchange="getFileName()" onclick="hideGenderForm()">
-        <div>
-          <img src="{{ url_for('static', filename='upload.png') }}" alt="upload" width="20%" class="mx-2">
-          Drag or Click
-        </div>
-        <span id="fileName" class="text-primary"></span>
-        <button class="button" onclick="showGenderForm()">Next</button>
-      </div>
-    </div>
-    <div class="right-half">
-      <form method="post" action="{{ url_for('logout') }}" class="logout-button">
-        <button type="submit" class="button"><span class="text">Logout</span></button>
-      </form>
-      <div class="save-outfit-container">
-        <div class="save-outfit-form">
-          <h2 class="outfit-heading">Create a New Outfit</h2>
-          <form method="post" action="{{ url_for('createOutfit') }}">
-            <button class="button">Create Outfit</button>
-            </form>
-            <h2 class="outfit-heading">Load Existing Outfit</h2>
-            <div class="dropdown-container">
-                <form method="post" action="{{ url_for('loadOutfit') }}" id="select-form">
-                    <select class="dropdown" name="existing-outfits">
-                        <option value="">Select an existing outfit</option>
-                        {% for outfit in existing_outfits %}
-                            <option value="{{ outfit.id }}">{{ outfit.name }}</option>
-                        {% endfor %}
-                    </select>
-                    <button class="button" type="submit">Select</button>
-                </form>
-              </div>
-          
-          <!-- Delete Wardrobe Form -->
-        <h2 class="outfit-heading">Delete Outfit</h2>
-        <div class="dropdown-container">
-            <form method="post" action="{{ url_for('deleteOutfit') }}" id="delete-form">
-                <select class="dropdown" name="delete-outfit">
-                    <option value="">Select an existing outfit</option>
-                    {% for outfit in existing_outfits %}
-                        <option value="{{ outfit.id }}">{{ outfit.name }}</option>
-                    {% endfor %}
-                </select>
-                <button class="button" type="submit">Delete</button>
-            </form>
-          </div>
-          </div>
+{% extends "base.html" %}
+
+{% block title %}FindAThread — Upload{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+<script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<script src="{{ url_for('static', filename='js/upload-image.js') }}"></script>
+<script>
+  var baseUrl = "{{ request.host_url }}";
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  {% include "_header.html" %}
+  <div class="app-main">
+    <div class="outfit-grid">
+      <div class="card">
+        <h2>Upload a Clothing Item</h2>
+        <label class="upload-zone">
+          <input name="file" type="file" id="fileInput" onchange="getFileName()" onclick="hideGenderForm()">
+          <img src="{{ url_for('static', filename='upload.png') }}" alt="">
+          <div>Drag or click to upload</div>
+          <span id="fileName"></span>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="showGenderForm()">Next</button>
         </div>
       </div>
-    </div>
-  
-  
 
-    <!-- Gender Pop-up Block -->
-    <div class="gender-form" id="genderForm">
-      <p>Choose a Sizing Metric??</p>
-      <div class="gender-radio">
-        <input type="radio" id="maleGender" name="gender" value="Male">
-        <label for="maleGender">Male</label>
-      </div>
-      <div class="gender-radio">
-        <input type="radio" id="femaleGender" name="gender" value="Female">
-        <label for="femaleGender">Female</label>
-      </div>
-      <div class="gender-radio">
-        <input type="radio" id="unknownGender" name="gender" value="Unisex">
-        <label for="unknownGender">Unisex</label>
-      </div>
-      <button class="button submit-button" onclick="uploadImage()">Submit</button>
-    </div>
-    <!-- JavaScript Alerts -->
-    <script>
-      document.addEventListener("DOMContentLoaded", function() { 
-        // Select Existing Wardrobe Form
-        var selectForm = document.querySelector('#select-form');
-        selectForm.addEventListener('submit', function(event) {
-          var selectedOption = selectForm.querySelector('.dropdown').value;
-          if (selectedOption === '') {
-            event.preventDefault(); // Prevent form submission
-            alert("Please select an outfit.");
-          }
-        });
+      <div class="card">
+        <h2>Outfits</h2>
+        <form method="post" action="{{ url_for('createOutfit') }}">
+          <button class="btn btn-primary btn-block" type="submit">Create New Outfit</button>
+        </form>
 
-        // Delete Wardrobe Form
-        var deleteForm = document.querySelector('#delete-form');
-        deleteForm.addEventListener('submit', function(event) {
-          var selectedOption = deleteForm.querySelector('.dropdown').value;
-          if (selectedOption === '') {
-            event.preventDefault(); // Prevent form submission
-            alert("Please select an existing outfit to delete.");
-          }
-        });
-      });
-    </script>
-</body>
-</html>
+        <div class="divider">OR</div>
+
+        <form method="post" action="{{ url_for('loadOutfit') }}" id="select-form">
+          <div class="field">
+            <select name="existing-outfits">
+              <option value="">Select an existing outfit</option>
+              {% for outfit in existing_outfits %}
+                <option value="{{ outfit.id }}">{{ outfit.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-outline btn-block" type="submit">Load Outfit</button>
+        </form>
+
+        <div class="divider">OR</div>
+
+        <form method="post" action="{{ url_for('deleteOutfit') }}" id="delete-form">
+          <div class="field">
+            <select name="delete-outfit">
+              <option value="">Select an existing outfit</option>
+              {% for outfit in existing_outfits %}
+                <option value="{{ outfit.id }}">{{ outfit.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-danger btn-block" type="submit">Delete Outfit</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="genderForm">
+  <div class="modal-card">
+    <h2 style="font-size: 16px;">Choose a sizing metric</h2>
+    <label class="checkbox-row"><input type="radio" id="maleGender" name="gender" value="Male"> Male</label>
+    <label class="checkbox-row"><input type="radio" id="femaleGender" name="gender" value="Female"> Female</label>
+    <label class="checkbox-row"><input type="radio" id="unknownGender" name="gender" value="Unisex"> Unisex</label>
+    <div class="btn-row">
+      <button type="button" class="btn btn-sm" style="background: var(--surface-muted); color: var(--text); border: 1px solid var(--border);" onclick="hideGenderForm()">Cancel</button>
+      <button class="btn btn-primary btn-sm submit-button" onclick="uploadImage()">Submit</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    var selectForm = document.querySelector('#select-form');
+    selectForm.addEventListener('submit', function(event) {
+      var selectedOption = selectForm.querySelector('select').value;
+      if (selectedOption === '') {
+        event.preventDefault();
+        alert("Please select an outfit.");
+      }
+    });
+
+    var deleteForm = document.querySelector('#delete-form');
+    deleteForm.addEventListener('submit', function(event) {
+      var selectedOption = deleteForm.querySelector('select').value;
+      if (selectedOption === '') {
+        event.preventDefault();
+        alert("Please select an existing outfit to delete.");
+      }
+    });
+  });
+</script>
+{% endblock %}

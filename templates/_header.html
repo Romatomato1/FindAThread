@@ -1,0 +1,9 @@
+<header class="app-header">
+  <a class="brand" href="{{ url_for('index') }}">
+    <img src="{{ url_for('static', filename='FindAThreadLogo.ico') }}" alt="">
+    FindAThread
+  </a>
+  <form method="post" action="{{ url_for('logout') }}">
+    <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
+  </form>
+</header>

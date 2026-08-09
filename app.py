@@ -620,7 +620,8 @@ def head():
 
         # Close the cursor and connection
         cursor.close()
-        return render_template('head.html', items_data=items_data,outfit=outfit)
+        return render_template('category.html', items_data=items_data, outfit=outfit,
+                                title='Headwear', form_action='/set_head', radio_name='selectedHeadImage')
     except Exception as e:
         # Handle exceptions appropriately, e.g., log the error and return an error page
         print(f"Error: {e}")
@@ -653,7 +654,8 @@ def tops():
 
         # Close the cursor and connection
         cursor.close()
-        return render_template('Tops.html', items_data=items_data,outfit=outfit)
+        return render_template('category.html', items_data=items_data, outfit=outfit,
+                                title='Tops', form_action='/set_top', radio_name='selectedTopImage')
     except Exception as e:
         # Handle exceptions appropriately, e.g., log the error and return an error page
         print(f"Error: {e}")
@@ -686,7 +688,8 @@ def bottoms():
 
         # Close the cursor and connection
         cursor.close()
-        return render_template('bottoms.html', items_data=items_data,outfit=outfit)
+        return render_template('category.html', items_data=items_data, outfit=outfit,
+                                title='Bottoms', form_action='/set_bottom', radio_name='selectedBottomImage')
     except Exception as e:
         # Handle exceptions appropriately, e.g., log the error and return an error page
         print(f"Error: {e}")
@@ -719,7 +722,8 @@ def shoes():
 
         # Close the cursor and connection
         cursor.close()
-        return render_template('shoes.html', items_data=items_data, outfit=outfit)
+        return render_template('category.html', items_data=items_data, outfit=outfit,
+                                title='Shoes', form_action='/set_shoes', radio_name='selectedShoesImage')
     except Exception as e:
         # Handle exceptions appropriately, e.g., log the error and return an error page
         print(f"Error: {e}")

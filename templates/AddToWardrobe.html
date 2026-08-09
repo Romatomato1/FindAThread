@@ -1,263 +1,83 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <link rel="shortcut icon" href="{{ url_for('static', filename='FindAThreadLogo.ico') }}">
-    <style>
-        /* CSS */
-        html,
-        body {
-            height: 100%;
-            margin: 0;
-            overflow: hidden; /* Add this line to hide content overflow */
-        }
+{% extends "base.html" %}
 
-        body {
-            background-image: linear-gradient(180deg,rgb(131, 0, 192),rgb(228, 194, 0));
-            background-repeat: no-repeat;
-            background-size: cover; /* Use "cover" to maintain aspect ratio */
-            margin: 0;
-        }
+{% block title %}FindAThread — Wardrobes{% endblock %}
 
-        .container {
-            background-image: rgb(27, 50, 255);
-            max-width: 400px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #fff;
-            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-            border-radius: 5px;
-        }
-
-        .button-89 {
-            --b: 3px;   /* border thickness */
-            --s: .45em; /* size of the corner */
-            --color: #373B44;
-        
-            padding: calc(.5em + var(--s)) calc(.9em + var(--s));
-            color: var(--color);
-            --_p: var(--s);
-            background:
-                conic-gradient(from 90deg at var(--b) var(--b),#0000 90deg,var(--color) 0)
-                var(--_p) var(--_p)/calc(100% - var(--b) - 2*var(--_p)) calc(100% - var(--b) - 2*var(--_p));
-            transition: .3s linear, color 0s, background-color 0s;
-            outline: var(--b) solid #0000;
-            outline-offset: .6em;
-            font-size: 16px;
-            border: 0;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-            display: inline-block;
-            text-decoration: none;
-            cursor: pointer;
-            text-align: center;
-            border-radius: 3px;
-        }
-
-        .button-89:hover,
-        .button-89:focus-visible{
-            --_p: 0px;
-            outline-color: var(--color);
-            outline-offset: .05em;
-        }
-
-        .button-89:active {
-            background: var(--color);
-            color: #fff;
-        }
-
-        /* Custom Styles for Wardrobe */
-        .wardrobe-heading {
-            text-align: center;
-            font-size: 24px;
-            color: #373B44;
-            margin-bottom: 20px;
-        }
-
-        .dropdown-container {
-            margin-bottom: 20px;
-        }
-
-        .dropdown {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 3px;
-            background-color: #fff;
-            color: #373B44;
-            font-size: 16px;
-        }
-
-        .text-box {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 3px;
-            background-color: #fff;
-            color: #373B44;
-            font-size: 16px;
-            margin-bottom: 10px;
-        }
-
-        .select-button {
-            width: 100%;
-            padding: 10px;
-            background-color: #373B44;
-            color: #fff;
-            border: none;
-            border-radius: 3px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        .divider {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .text-box-sm {
-            width: 400px; /* Adjust the width as per your preference */
-            height: 30px; /* Adjust the height as per your preference */
-            font-size: 14px; /* Adjust the font size as per your preference */
-        }
-
-        .button {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 9999;
-        overflow: hidden;
-        height: 3rem;
-        padding: 0 2rem;
-        border-radius: 1.5rem;
-        background: #3d3a4e;
-        background-size: 400%;
-        color: #fff;
-        border: none;
-        }
-
-        .button:hover::before {
-        transform: scaleX(1);
-        }
-        
-        .button-content {
-        position: relative;
-        z-index: 1;
-        }
-        
-        .button::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        transform: scaleX(0);
-        transform-origin: 0 50%;
-        width: 100%;
-        height: inherit;
-        border-radius: inherit;
-        background: linear-gradient(
-            82.3deg,
-            rgba(150, 93, 233, 1) 10.8%,
-            rgba(99, 88, 238, 1) 94.3%
-        );
-        transition: all 0.475s;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-      <!-- Create New Wardrobe Form -->
-      <h2 class="wardrobe-heading">Create New Wardrobe</h2>
-      <form method="post" action="{{ url_for('newWardrobe') }}" class="form-inline" id="create-form">
-          <div class="form-group">
-              <input class="form-control text-box-sm" type="text" name="wardrobe-name" placeholder="Enter wardrobe name" required>
-          </div>
-          <button class="btn btn-primary button-89" type="submit">Create Wardrobe</button>
+{% block content %}
+<div class="page">
+  {% include "_header.html" %}
+  <div class="page-center">
+    <div class="card card-narrow">
+      <h2>Create New Wardrobe</h2>
+      <form method="post" action="{{ url_for('newWardrobe') }}" id="create-form">
+        <div class="field">
+          <input type="text" name="wardrobe-name" placeholder="Enter wardrobe name" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create Wardrobe</button>
       </form>
-  
-      <!-- Divider -->
-      <div class="divider">
-          <hr>
-          <span>OR</span>
-          <hr>
-      </div>
-  
-      <!-- Select Existing Wardrobe Form -->
-      <h2 class="wardrobe-heading">Select Existing Wardrobe</h2>
-      <div class="dropdown-container">
-          <form method="post" action="{{ url_for('selectWardrobe') }}" id="select-form">
-              <select class="dropdown" name="existing-wardrobe">
-                  <option value="">Select an existing wardrobe</option>
-                  {% for wardrobe in existing_wardrobes %}
-                      <option value="{{ wardrobe.id }}">{{ wardrobe.name }}</option>
-                  {% endfor %}
-              </select>
-              <button class="button-89" type="submit">Select</button>
-          </form>
-      </div>
-  
-      <!-- Divider -->
-      <div class="divider">
-          <hr>
-          <span>OR</span>
-          <hr>
-      </div>
-  
-      <!-- Delete Wardrobe Form -->
-      <h2 class="wardrobe-heading">Delete Wardrobe</h2>
-      <div class="dropdown-container">
-          <form method="post" action="{{ url_for('deleteWardrobe') }}" id="delete-form">
-              <select class="dropdown" name="delete-wardrobe">
-                  <option value="">Select an existing wardrobe</option>
-                  {% for wardrobe in existing_wardrobes %}
-                      <option value="{{ wardrobe.id }}">{{ wardrobe.name }}</option>
-                  {% endfor %}
-              </select>
-              <button class="button-89" type="submit">Delete</button>
-          </form>
-      </div>
-  
-      <!-- Logout Button -->
-      <div class="d-grid gap-2 d-sm-flex justify-content-sm-center my-2">
-          <form method="post" action="{{ url_for('logout') }}">
-              <button type="submit" class="button"><span class="text">Logout</span></button>
-          </form>
-      </div>
+
+      <div class="divider">OR</div>
+
+      <h2>Select Existing Wardrobe</h2>
+      <form method="post" action="{{ url_for('selectWardrobe') }}" id="select-form">
+        <div class="field">
+          <select name="existing-wardrobe">
+            <option value="">Select an existing wardrobe</option>
+            {% for wardrobe in existing_wardrobes %}
+              <option value="{{ wardrobe.id }}">{{ wardrobe.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-outline btn-block" type="submit">Select</button>
+      </form>
+
+      <div class="divider">OR</div>
+
+      <h2>Delete Wardrobe</h2>
+      <form method="post" action="{{ url_for('deleteWardrobe') }}" id="delete-form">
+        <div class="field">
+          <select name="delete-wardrobe">
+            <option value="">Select an existing wardrobe</option>
+            {% for wardrobe in existing_wardrobes %}
+              <option value="{{ wardrobe.id }}">{{ wardrobe.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-danger btn-block" type="submit">Delete</button>
+      </form>
     </div>
-  
-    <!-- JavaScript Alerts -->
-    <script>
-      document.addEventListener("DOMContentLoaded", function() {
-        // Create New Wardrobe Form
-        var createForm = document.querySelector('#create-form');
-        createForm.addEventListener('submit', function(event) {
-          var wardrobeName = createForm.querySelector('[name="wardrobe-name"]').value;
-          if (wardrobeName.trim() === '') {
-            event.preventDefault(); // Prevent form submission
-            alert("Please enter a wardrobe name.");
-          }
-        });
-  
-        // Select Existing Wardrobe Form
-        var selectForm = document.querySelector('#select-form');
-        selectForm.addEventListener('submit', function(event) {
-          var selectedOption = selectForm.querySelector('.dropdown').value;
-          if (selectedOption === '') {
-            event.preventDefault(); // Prevent form submission
-            alert("Please select an existing wardrobe.");
-          }
-        });
-  
-        // Delete Wardrobe Form
-        var deleteForm = document.querySelector('#delete-form');
-        deleteForm.addEventListener('submit', function(event) {
-          var selectedOption = deleteForm.querySelector('.dropdown').value;
-          if (selectedOption === '') {
-            event.preventDefault(); // Prevent form submission
-            alert("Please select an existing wardrobe to delete.");
-          }
-        });
-      });
-    </script>
-  </body>
-  </html>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    var createForm = document.querySelector('#create-form');
+    createForm.addEventListener('submit', function(event) {
+      var wardrobeName = createForm.querySelector('[name="wardrobe-name"]').value;
+      if (wardrobeName.trim() === '') {
+        event.preventDefault();
+        alert("Please enter a wardrobe name.");
+      }
+    });
+
+    var selectForm = document.querySelector('#select-form');
+    selectForm.addEventListener('submit', function(event) {
+      var selectedOption = selectForm.querySelector('select').value;
+      if (selectedOption === '') {
+        event.preventDefault();
+        alert("Please select an existing wardrobe.");
+      }
+    });
+
+    var deleteForm = document.querySelector('#delete-form');
+    deleteForm.addEventListener('submit', function(event) {
+      var selectedOption = deleteForm.querySelector('select').value;
+      if (selectedOption === '') {
+        event.preventDefault();
+        alert("Please select an existing wardrobe to delete.");
+      }
+    });
+  });
+</script>
+{% endblock %}
